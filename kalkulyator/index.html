@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Декомпозиція запуску · калькулятор ROMI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* VOICE: спокійний, впевнений робочий інструмент продюсера
+     IDEA: стиль каруселей @kateryna_mogilevska «рубін»
+     PICTURE: великий ROMI кожної воронки поруч з її повзунками
+     COLOUR/TYPE: Soft Linen #D5C1C1, Moss Fabric #4E6542, Ruby Room #BF2A39; лише Inter, виділення жирним
+     LAYOUT: підсумок → три воронки (повзунки | результат) → блок про мене */
+  :root{--moss:#4E6542;--moss-dk:#3C4F33;--ruby:#BF2A39;--linen:#D5C1C1;--white:#FFFFFF;--ink:#1E2619;
+    --mute:rgba(30,38,25,.68);--line:rgba(30,38,25,.16);--wmute:rgba(255,255,255,.74);--wline:rgba(255,255,255,.2)}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  body{background:var(--linen);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+  h2{font-weight:800;font-size:clamp(36px,5.4vw,60px);line-height:1.04;letter-spacing:-.02em;margin-bottom:18px;text-wrap:balance}
+  h2 em,h3 em{font-style:normal}
+  h3{font-weight:700;font-size:clamp(26px,3vw,32px);line-height:1.05;letter-spacing:-.01em}
+  section{padding:64px 0 72px}
+  .eyebrow{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ruby);margin-bottom:14px}
+  .an-lead{color:var(--mute);max-width:64ch;margin-bottom:30px;font-size:18px}
+  .bg-glow{position:relative}
+
+  .callout{display:flex;gap:16px;align-items:center;background:var(--white);border-left:5px solid var(--ruby);padding:18px 22px;margin-bottom:30px;border-radius:0 16px 16px 0}
+  .callout__ic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--ruby);display:flex;align-items:center;justify-content:center;animation:pulse 2.2s ease-in-out infinite}
+  .callout__ic path{stroke:#fff}
+  .callout p{font-size:16.5px;line-height:1.5;max-width:62ch}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(191,42,57,.5)}70%{box-shadow:0 0 0 13px rgba(191,42,57,0)}}
+  @media (prefers-reduced-motion:reduce){.callout__ic{animation:none}}
+
+  .hero-romi{background:var(--moss);color:var(--white);border-radius:20px;padding:30px 32px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-end;margin-bottom:52px}
+  .hero-romi__lab{font-size:14px;color:var(--wmute);margin-bottom:8px}
+  .hero-romi__fig{font-weight:800;font-size:clamp(64px,11vw,112px);line-height:.85;letter-spacing:-.04em}
+  .kpis{display:flex;gap:34px;flex-wrap:wrap;padding-bottom:6px}
+  .kpi span{display:block;font-size:13px;color:var(--wmute);margin-bottom:2px}
+  .kpi b{font-weight:700;font-size:26px;white-space:nowrap;letter-spacing:-.01em}
+
+  .fblock{border-top:2px solid var(--line);padding-top:28px;margin-bottom:56px}
+  .fblock__head{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+  .fblock__head span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+  .fblock__n{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--ruby);display:flex!important;align-items:center;justify-content:center;
+    font-weight:800;font-size:20px;color:#fff!important;margin:0!important}
+  .fblock__grid{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px;align-items:start}
+  .panelbox{background:var(--moss);color:var(--white);border-radius:20px;padding:26px 24px}
+
+  .ctrl{margin-bottom:22px}
+  .panelbox .ctrl:last-child{margin-bottom:0}
+  .ctrl__top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+  .ctrl__lab{font-size:14px;color:var(--wmute)}
+  .ctrl--key .ctrl__lab{color:var(--white);font-weight:500}
+  .ctrl__val{font-weight:800;font-size:20px;line-height:1;color:var(--white);white-space:nowrap;transition:transform .12s ease}
+  .ctrl__val.bump{transform:scale(1.12)}
+  .ctrl__hint{font-size:12.5px;color:var(--wmute);margin-top:8px;line-height:1.45}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+  input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--linen)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--ruby);border:3px solid var(--white);cursor:pointer;transition:transform .15s ease}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ruby);border:3px solid var(--white);cursor:pointer}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+  .chk{display:flex;gap:11px;align-items:flex-start;margin-top:22px;padding-top:20px;border-top:1px solid var(--wline);font-size:14px;cursor:pointer}
+  .chk input{margin-top:3px;accent-color:var(--ruby);width:18px;height:18px}
+  .chk small{display:block;color:var(--wmute);font-size:12.5px;margin-top:3px}
+
+  .fres{background:var(--white);border-radius:20px;padding:26px 28px}
+  .fres__top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:30px;align-items:center;margin-bottom:18px}
+  .fun__fig{font-weight:800;font-size:68px;line-height:.85;letter-spacing:-.04em;white-space:nowrap}
+  .fun__cap{font-size:12px;font-weight:700;color:var(--mute);margin-top:10px;text-transform:uppercase;letter-spacing:.1em}
+  .spark{margin-bottom:6px}
+  .spark__cap{font-size:12px;color:var(--mute)}
+  .frows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+  .frow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .frow > span{color:var(--mute)}
+  .frow > b{font-weight:700;font-size:15px;white-space:nowrap}
+  .frow > b em{font-style:normal;color:var(--mute);font-size:12.5px;font-weight:400;margin-left:6px}
+  .fthr{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+  .fthr b{color:var(--ruby);font-weight:800}
+  .disclaimer{margin-top:8px;padding-top:20px;border-top:2px solid var(--line);color:var(--mute);font-size:14px;max-width:78ch}
+
+  /* про мене */
+  .about{background:var(--moss);color:var(--white);padding:72px 0}
+  .about__grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:56px;align-items:center}
+  .about__photo{background:var(--white);padding:10px;border-radius:22px}
+  .about__photo img{display:block;width:100%;height:auto;border-radius:14px}
+  .about .eyebrow{color:var(--linen)}
+  .about h2{margin-bottom:12px}
+  .about__role{font-size:19px;margin-bottom:22px;max-width:52ch}
+  .about__stat{display:flex;gap:16px;align-items:baseline;border-top:1px solid var(--wline);border-bottom:1px solid var(--wline);padding:16px 0;margin-bottom:22px;max-width:560px}
+  .about__stat b{font-weight:800;font-size:52px;line-height:1;letter-spacing:-.03em;color:var(--linen)}
+  .about__stat span{font-size:15px;color:var(--wmute)}
+  .about p{max-width:58ch;margin-bottom:24px}
+  .links{display:flex;flex-wrap:wrap;gap:12px}
+  .links a{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--ruby);color:#fff;text-decoration:none;font-weight:600;font-size:15px;transition:background .18s ease}
+  .links a:hover{background:#A2202E}
+  .links a:focus-visible{outline:3px solid var(--white);outline-offset:3px}
+  footer{padding:26px 0;text-align:center;color:var(--wmute);font-size:13px;background:var(--moss-dk)}
+
+  @media (max-width:1000px){.fblock__grid{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:760px){.about__grid{grid-template-columns:minmax(0,1fr);gap:32px}.about__photo{max-width:300px}}
+  @media (max-width:640px){
+    section{padding:44px 0 56px}
+    .an-lead{font-size:16.5px}
+    .panelbox,.fres{padding:20px 18px}
+    .hero-romi{gap:24px;padding:24px 20px}
+    .kpis{gap:16px 24px}
+    .kpi b{font-size:22px}
+    .callout{padding:16px}
+    .frows{grid-template-columns:minmax(0,1fr)}
+    .fres__top{grid-template-columns:minmax(0,1fr);gap:12px}
+    .fun__fig{font-size:58px}
+  }
+</style>
+</head>
+<body>
+
+<section id="decomposition" class="bg-glow">
+  <div class="wrap">
+    <div class="eyebrow">Юніт-економіка</div>
+    <h2>Декомпозиція запуску</h2>
+    <p class="an-lead">Три воронки: автовебінар на холодну аудиторію, міні-продукт з допродажем флагмана і теплий вебінар на власну базу. ROMI = (дохід − бюджет) ÷ бюджет.</p>
+
+    <div class="callout">
+      <span class="callout__ic" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 9h14M12 5l4 4-4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <p>Повзунки активні: у кожної воронки свої. Пересувайте їх і дивіться на графіку поруч, як змінюється ROMI.</p>
+    </div>
+
+    <div class="hero-romi">
+      <div>
+        <div class="hero-romi__lab">ROMI платного трафіку (автовебінар + міні-продукт)</div>
+        <div class="hero-romi__fig" id="heroRomi">—</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Бюджет</span><b id="kBudget">—</b></div>
+        <div class="kpi"><span>Дохід з платного трафіку</span><b id="kRev">—</b></div>
+        <div class="kpi"><span>Прибуток</span><b id="kProfit">—</b></div>
+        <div class="kpi"><span>Органічний дохід</span><b id="kWarm">—</b></div>
+      </div>
+    </div>
+
+    <!-- 1. Автовебінар -->
+    <div class="fblock">
+      <div class="fblock__head"><span class="fblock__n">1</span><div><h3>Автовебінар</h3><span>холодна аудиторія, платний трафік</span></div></div>
+      <div class="fblock__grid">
+        <div class="panelbox" id="autoCtrls"></div>
+        <div class="fres">
+          <div class="fres__top">
+            <div><div class="fun__fig" id="aRomi">—</div><div class="fun__cap">ROMI</div></div>
+            <div class="fres__chart"><div class="spark" id="aSpark"></div><div class="spark__cap">ROMI при ціні ліда від €1 до €24 · червона точка — поточна ціна</div></div>
+          </div>
+          <div class="frows" id="aRows"></div>
+          <p class="fthr" id="thrA"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Міні-продукт -->
+    <div class="fblock">
+      <div class="fblock__head"><span class="fblock__n">2</span><div><h3>Міні-продукт</h3><span>холодна аудиторія + допродаж флагмана</span></div></div>
+      <div class="fblock__grid">
+        <div class="panelbox">
+          <div id="miniCtrls"></div>
+          <label class="chk">
+            <input type="checkbox" id="countMini">
+            <span>Враховувати дохід від самого міні-продукту
+              <small>За замовчуванням у ROMI рахується лише дохід з флагмана</small>
+            </span>
+          </label>
+        </div>
+        <div class="fres">
+          <div class="fres__top">
+            <div><div class="fun__fig" id="mRomi">—</div><div class="fun__cap">ROMI</div></div>
+            <div class="fres__chart"><div class="spark" id="mSpark"></div><div class="spark__cap">ROMI при ціні покупця від €2 до €40 · червона точка — поточна ціна</div></div>
+          </div>
+          <div class="frows" id="mRows"></div>
+          <p class="fthr" id="thrM"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Теплий вебінар -->
+    <div class="fblock">
+      <div class="fblock__head"><span class="fblock__n">3</span><div><h3>Теплий вебінар</h3><span>своя база, без бюджету на трафік</span></div></div>
+      <div class="fblock__grid">
+        <div class="panelbox" id="warmCtrls"></div>
+        <div class="fres">
+          <div class="fres__top">
+            <div><div class="fun__fig" id="wRev">—</div><div class="fun__cap">дохід без витрат на трафік</div></div>
+            <div class="fres__chart"><div class="spark" id="wSpark"></div><div class="spark__cap">Дохід при конверсії в покупку від 0,5% до 25% · червона точка — поточна</div></div>
+          </div>
+          <div class="frows" id="wRows"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="disclaimer">Порогова конверсія не залежить від бюджету: лише від ціни ліда (або покупця), доходимості та ціни продукту. Розрахунки гіпотетичні: результат залежить від показників, які ви задаєте повзунками.</p>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="wrap about__grid">
+    <div class="about__photo"><img src="kateryna.jpg" alt="Катерина Могілевська" width="720" height="900" loading="lazy"></div>
+    <div>
+      <div class="eyebrow">Автор калькулятора</div>
+      <h2>Катерина Могілевська</h2>
+      <p class="about__role">Продюсер, партнер з масштабування інфопродуктів. Будую онлайн-школи та інфопродукти в партнерстві з експертами.</p>
+      <div class="about__stat"><b>$3M+</b><span>загальний оборот запусків, які я вела</span></div>
+      <p>Рахую запуск на цифрах ще до старту: ціна ліда, конверсії на кожному етапі, окупність кожної воронки окремо.</p>
+      <div class="links">
+        <a href="https://instagram.com/kateryna_mogilevska" target="_blank" rel="noopener">Instagram · @kateryna_mogilevska</a>
+        <a href="https://t.me/kateryna_mogilevska" target="_blank" rel="noopener">Telegram · t.me/kateryna_mogilevska</a>
+      </div>
+    </div>
+  </div>
+</section>
+<footer>© Катерина Могілевська</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var S = {
+    aCheck:400, aShow:.35, autoBudget:5000, autoLead:3, autoBuy:.06,
+    mCheck:400, miniBudget:5000, miniCost:8, miniPrice:15, miniToFlag:.08,
+    wCheck:400, wShow:.35, base:10000, regRate:.05, warmBuy:.06,
+    countMini:false
+  };
+
+  function nf(n,d){ d=d||0; return n.toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/\u00A0/g,' '); }
+  function eur(n){ return (n < 0 ? '−' : '') + '€' + nf(Math.round(Math.abs(n))); }
+  function pct(n){ return nf(n*100,1) + '%'; }
+  function money(v){ return '€' + nf(v, v % 1 ? 1 : 0); }
+  function romiColor(r){ return r < 1 ? '#F3D9D9' : '#FFFFFF'; }
+  function romiColorLight(r){ return r < 1 ? '#BF2A39' : '#4E6542'; }
+  function romiTxt(r){ return (r < 0 ? '−' : '') + nf(Math.abs(r), 2); }
+
+  var GROUPS = {
+    autoCtrls: [
+      {k:'aCheck',    lab:'Ціна продукту (середній чек)', min:100, max:1400, step:25, fmt:eur, key:1},
+      {k:'autoLead',  lab:'Ціна ліда',             min:1,    max:24,    step:.5,   fmt:money, key:1},
+      {k:'autoBuy',   lab:'Конверсія в продаж',    min:.005, max:.2,    step:.005, fmt:pct, key:1, hint:'a'},
+      {k:'aShow',     lab:'Доходимість до вебінару', min:.1,  max:.7,    step:.01,  fmt:pct},
+      {k:'autoBudget',lab:'Бюджет на трафік',      min:1000, max:30000, step:500,  fmt:eur}
+    ],
+    miniCtrls: [
+      {k:'mCheck',    lab:'Ціна флагмана (середній чек)',      min:100,  max:1400,  step:25,   fmt:eur, key:1},
+      {k:'miniCost',  lab:'Ціна покупця міні-продукту',        min:2,    max:40,    step:.5,   fmt:money, key:1},
+      {k:'miniToFlag',lab:'Конверсія в продаж: міні → флагман', min:.005, max:.25,   step:.005, fmt:pct, key:1, hint:'m'},
+      {k:'miniPrice', lab:'Ціна покупки міні (з допродажами)', min:4,    max:60,    step:1,    fmt:eur},
+      {k:'miniBudget',lab:'Бюджет на трафік',                  min:1000, max:30000, step:500,  fmt:eur}
+    ],
+    warmCtrls: [
+      {k:'wCheck',  lab:'Ціна продукту (середній чек)', min:100, max:1400, step:25, fmt:eur, key:1},
+      {k:'base',    lab:'Розмір теплої бази',          min:1000, max:50000, step:500,  fmt:function(v){return nf(v);}, key:1},
+      {k:'regRate', lab:'Конверсія бази в реєстрацію', min:.01,  max:.4,    step:.01,  fmt:pct, key:1},
+      {k:'wShow',   lab:'Доходимість до вебінару',     min:.1,   max:.7,    step:.01,  fmt:pct, key:1},
+      {k:'warmBuy', lab:'Конверсія в покупку',         min:.005, max:.25,   step:.005, fmt:pct, key:1}
+    ]
+  };
+  var ALL = [];
+  Object.keys(GROUPS).forEach(function(id){
+    var host = document.getElementById(id);
+    GROUPS[id].forEach(function(c){
+      ALL.push(c);
+      var d = document.createElement('div');
+      d.className = 'ctrl' + (c.key ? ' ctrl--key' : '');
+      d.innerHTML =
+        '<div class="ctrl__top"><span class="ctrl__lab">' + c.lab + '</span>' +
+        '<span class="ctrl__val" data-val="' + c.k + '"></span></div>' +
+        '<input type="range" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + S[c.k] + '" aria-label="' + c.lab + '">' +
+        (c.hint ? '<div class="ctrl__hint" data-hint="' + c.hint + '"></div>' : '');
+      host.appendChild(d);
+      var val = d.querySelector('.ctrl__val');
+      d.querySelector('input').addEventListener('input', function(e){
+        S[c.k] = parseFloat(e.target.value);
+        render();
+        if(!reduce){ val.classList.add('bump'); setTimeout(function(){ val.classList.remove('bump'); }, 120); }
+      });
+    });
+  });
+  document.getElementById('countMini').addEventListener('change', function(e){
+    S.countMini = e.target.checked; render();
+  });
+
+  function rows(host, arr){
+    host.innerHTML = arr.map(function(r){
+      return '<div class="frow"><span>' + r[0] + '</span><b>' + r[1] +
+             (r[2] ? '<em>' + r[2] + '</em>' : '') + '</b></div>';
+    }).join('');
+  }
+
+  function spark(host, pts, cx, cy, zeroLine){
+    var W = 400, H = 90;
+    var ys = pts.map(function(p){return p.y;});
+    var yMin = Math.min.apply(null, ys.concat(zeroLine ? [-0.5] : [0]));
+    var yMax = Math.max.apply(null, ys.concat([zeroLine ? 1 : 1e-9]));
+    var xs = pts.map(function(p){return p.x;});
+    var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs);
+    function px(x){ return (x - xMin) / (xMax - xMin) * W; }
+    function py(y){ return 4 + (H - 8) - (y - yMin) / (yMax - yMin) * (H - 8); }
+    var d = pts.map(function(p,i){ return (i?'L':'M') + px(p.x).toFixed(1) + ',' + py(p.y).toFixed(1); }).join(' ');
+    var z = py(0);
+    host.innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block">' +
+      (zeroLine && z>=0 && z<=H ? '<line x1="0" y1="'+z.toFixed(1)+'" x2="'+W+'" y2="'+z.toFixed(1)+'" stroke="rgba(30,38,25,.35)" stroke-width="1" stroke-dasharray="3 3"/>' : '') +
+      '<path d="' + d + '" fill="none" stroke="#4E6542" stroke-width="2.2"/>' +
+      '<line x1="'+px(cx).toFixed(1)+'" y1="0" x2="'+px(cx).toFixed(1)+'" y2="'+H+'" stroke="rgba(30,38,25,.18)" stroke-width="1"/>' +
+      '<circle cx="'+px(cx).toFixed(1)+'" cy="'+py(cy).toFixed(1)+'" r="6" fill="#BF2A39" stroke="#FFFFFF" stroke-width="2"/></svg>';
+  }
+
+  function render(){
+    var wRegs = S.base * S.regRate, wView = wRegs * S.wShow,
+        wSales = wView * S.warmBuy, wRev = wSales * S.wCheck;
+
+    var aRegs = S.autoLead > 0 ? S.autoBudget / S.autoLead : 0,
+        aView = aRegs * S.aShow, aSales = aView * S.autoBuy,
+        aRev = aSales * S.aCheck,
+        aRomi = S.autoBudget > 0 ? (aRev - S.autoBudget) / S.autoBudget : 0,
+        aCac = aSales > 0 ? S.autoBudget / aSales : 0;
+
+    var mBuy = S.miniCost > 0 ? S.miniBudget / S.miniCost : 0,
+        mMiniRev = mBuy * S.miniPrice,
+        mFlagSales = mBuy * S.miniToFlag,
+        mFlagRev = mFlagSales * S.mCheck,
+        mRev = S.countMini ? mFlagRev + mMiniRev : mFlagRev,
+        mRomi = S.miniBudget > 0 ? (mRev - S.miniBudget) / S.miniBudget : 0,
+        mCac = mFlagSales > 0 ? S.miniBudget / mFlagSales : 0;
+
+    var pB = S.autoBudget + S.miniBudget, pR = aRev + mRev,
+        pRomi = pB > 0 ? (pR - pB) / pB : 0;
+
+    var aBE = (S.aShow * S.aCheck) > 0 ? S.autoLead / (S.aShow * S.aCheck) : 0, aT2 = aBE * 3;
+    var mBE = S.mCheck > 0 ? Math.max(0, (S.miniCost - (S.countMini ? S.miniPrice : 0)) / S.mCheck) : 0, mT2 = mBE * 3;
+
+    document.querySelectorAll('[data-val]').forEach(function(el){
+      var k = el.getAttribute('data-val');
+      var c = ALL.filter(function(x){return x.k===k;})[0];
+      if(c) el.textContent = c.fmt(S[k]);
+    });
+    document.querySelectorAll('[data-hint]').forEach(function(el){
+      var t = el.getAttribute('data-hint');
+      el.textContent = t === 'a'
+        ? 'беззбитковість при ' + pct(aBE) + ' · ROMI 2 при ' + pct(aT2)
+        : 'беззбитковість при ' + pct(mBE) + ' · ROMI 2 при ' + pct(mT2);
+    });
+
+    var hero = document.getElementById('heroRomi');
+    hero.textContent = romiTxt(pRomi); hero.style.color = romiColor(pRomi);
+    document.getElementById('kBudget').textContent = eur(pB);
+    document.getElementById('kRev').textContent = eur(pR);
+    document.getElementById('kProfit').textContent = eur(pR - pB);
+    document.getElementById('kWarm').textContent = eur(wRev);
+
+    var ae = document.getElementById('aRomi');
+    ae.textContent = romiTxt(aRomi); ae.style.color = romiColorLight(aRomi);
+    var me = document.getElementById('mRomi');
+    me.textContent = romiTxt(mRomi); me.style.color = romiColorLight(mRomi);
+    document.getElementById('wRev').textContent = eur(wRev);
+
+    rows(document.getElementById('aRows'), [
+      ['Реєстрації', nf(aRegs)],
+      ['Глядачі', nf(aView), pct(S.aShow)],
+      ['Продажі', nf(aSales,1), pct(S.autoBuy)],
+      ['Дохід', eur(aRev)],
+      ['Бюджет', eur(S.autoBudget)],
+      ['Прибуток', eur(aRev - S.autoBudget)],
+      ['Вартість продажу', aCac ? eur(aCac) : '—']
+    ]);
+    rows(document.getElementById('mRows'), [
+      ['Покупці міні', nf(mBuy)],
+      ['Дохід з міні', eur(mMiniRev), S.countMini ? 'у ROMI' : 'поза ROMI'],
+      ['Продажі флагмана', nf(mFlagSales,1), pct(S.miniToFlag)],
+      ['Дохід з флагмана', eur(mFlagRev)],
+      ['Бюджет', eur(S.miniBudget)],
+      ['Прибуток', eur(mRev - S.miniBudget)],
+      ['Вартість продажу флагмана', mCac ? eur(mCac) : '—']
+    ]);
+    rows(document.getElementById('wRows'), [
+      ['База', nf(S.base)],
+      ['Реєстрації', nf(wRegs), pct(S.regRate)],
+      ['Учасники', nf(wView), pct(S.wShow)],
+      ['Продажі', nf(wSales,1), pct(S.warmBuy)],
+      ['Дохід', eur(wRev)],
+      ['Дохід з контакту бази', S.base > 0 ? '€' + nf(wRev / S.base, 2) : '—']
+    ]);
+
+    var aPts = [], p;
+    for(p = 1; p <= 24; p += .5)
+      aPts.push({x:p, y:((S.autoBudget/p) * S.aShow * S.autoBuy * S.aCheck - S.autoBudget) / S.autoBudget});
+    spark(document.getElementById('aSpark'), aPts, S.autoLead, aRomi, true);
+
+    var mPts = [];
+    for(p = 2; p <= 40; p += 1){
+      var b = S.miniBudget / p;
+      var rev = b * S.miniToFlag * S.mCheck + (S.countMini ? b * S.miniPrice : 0);
+      mPts.push({x:p, y:(rev - S.miniBudget) / S.miniBudget});
+    }
+    spark(document.getElementById('mSpark'), mPts, S.miniCost, mRomi, true);
+
+    var wPts = [];
+    for(p = .005; p <= .2501; p += .005)
+      wPts.push({x:p, y:S.base * S.regRate * S.wShow * p * S.wCheck});
+    spark(document.getElementById('wSpark'), wPts, S.warmBuy, wRev, false);
+
+    document.getElementById('thrA').innerHTML =
+      'При ціні ліда ' + money(S.autoLead) + ' автовебінар виходить у нуль на конверсії <b>' +
+      pct(aBE) + '</b>, а ROMI 2 дає на <b>' + pct(aT2) + '</b>. Зараз ' + pct(S.autoBuy) + '.';
+    document.getElementById('thrM').innerHTML =
+      'При вартості покупця ' + money(S.miniCost) + ' міні-продукт виходить у нуль на переході у флагман <b>' +
+      pct(mBE) + '</b>, ROMI 2 — на <b>' + pct(mT2) + '</b>. Зараз ' + pct(S.miniToFlag) + '.';
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
